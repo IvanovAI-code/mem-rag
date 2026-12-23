@@ -1,0 +1,25 @@
+# сейчас стоит демо-база. поменяй path на свои папки и запусти: python mem.py index
+
+db = "data/mem.db"
+ollama = "http://localhost:11434"
+model = "bge-m3"
+words_weight = 0.4  # сколько весит поиск по словам рядом с поиском по смыслу
+
+# lower - на сколько мест опустить в выдаче. решение важнее болтовни в чате
+# файл достается первому подошедшему источнику, поэтому узкие пиши выше
+
+[[source]]
+name = "решения"
+path = "demo/notes"
+glob = "decisions/*.md"
+
+[[source]]
+name = "заметки"
+path = "demo/notes"
+glob = "guides/*.md"
+
+[[source]]
+name = "чаты"
+path = "demo/notes"
+glob = "chats/*.md"
+lower = 2
