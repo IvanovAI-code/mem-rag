@@ -19,6 +19,7 @@ import numpy as np
 
 CONFIG = Path(os.environ.get("MEM_CONFIG", Path(__file__).parent / "mem.toml"))
 CHUNK = 1200
+QUERY = 2000
 PER_SOURCE = 15
 OUTDATED = 5  # на сколько мест опускаем замененное
 
@@ -69,29 +70,42 @@ def embed(cfg, texts):
     return v / np.linalg.norm(v, axis=1, keepdims=True)
 
 
+def pieces(text):
+    """режем по строкам, длинные - по предложениям, а если и точек нет, то просто по длине"""
+    buf, out = "", []
+    for line in text.splitlines():
+        for part in re.split(r"(?<=[.!?])\s+", line) if len(line) > CHUNK else [line]:
+            for i in range(0, len(part) or 1, CHUNK):
+                bit = part[i:i + CHUNK]
+                if len(buf) + len(bit) > CHUNK:
+                    out.append(buf)
+                    buf = ""
+                buf += bit + "\n"
+    return [p.strip() for p in out + [buf] if p.strip()]
+
+
 def split(text, name):
-    """режем по заголовкам, длинное - еще и по предложениям"""
+    """один заголовок - один или несколько кусков"""
     front = re.match(r"---\n(.*?)\n---\n", text, re.S)
     old = bool(front and REPLACED.search(front[1]))
-    body = text[front.end():] if front else text
-    head, buf, out = name, "", []
-
-    def flush():
-        nonlocal buf
-        if buf.strip():
-            out.append((head, buf.strip(), int(old or bool(REPLACED.search(buf)))))
-        buf = ""
-
-    for line in body.splitlines():
-        if re.match(r"#+ ", line):
-            flush()
-            head = line.lstrip("# ").strip()
-            continue
-        for part in re.split(r"(?<=[.!?])\s+", line) if len(line) > CHUNK else [line]:
-            if len(buf) + len(part) > CHUNK:
-                flush()
-            buf += part + "\n"
-    flush()
+    sections, code = [(name, 0, [])], False
+    for line in (text[front.end():] if front else text).splitlines():
+        if line.lstrip().startswith("```"):
+            code = not code
+        # решетка внутри кода - это комментарий, а не заголовок
+        if not code and re.match(r"#+ ", line):
+            sections.append((line.lstrip("# ").strip(), len(line) - len(line.lstrip("#")), []))
+        else:
+            sections[-1][2].append(line)
+    out = []
+    for n, (head, level, lines) in enumerate(sections):
+        body = "\n".join(lines).strip()
+        last = n + 1 == len(sections) or sections[n + 1][1] <= level
+        if not body and level and last:
+            # бывает, что все решение записано прямо в заголовке
+            body = head
+        # статус относится ко всему разделу, даже если он разрезан на части
+        out += [(head, p, int(old or bool(REPLACED.search(body)))) for p in pieces(body)]
     return out
 
 
@@ -103,7 +117,8 @@ def find_files(cfg):
             raise FileNotFoundError(f"нет папки {s['path']}, проверь mem.toml")
         for p in s["path"].glob(s.get("glob", "**/*.md")):
             # файл достается первому подошедшему источнику
-            found.setdefault(str(p.resolve()), (p, s["name"]))
+            if p.is_file():
+                found.setdefault(str(p.resolve()), (p, s["name"]))
     return found
 
 
@@ -125,7 +140,7 @@ def index(cfg, limit=None):
     for path in changed:
         p, source = found[path]
         mtime = p.stat().st_mtime
-        parts = split(p.read_text(encoding="utf-8", errors="ignore"), p.stem)
+        parts = split(p.read_text(encoding="utf-8-sig", errors="ignore"), p.stem)
         # старые вектора берем готовыми, считаем только новые куски - на слабом ноуте это решает
         ready = {(h, t): v for h, t, v in c.execute("select head, text, vec from chunks where path = ?", (path,))}
         new = [(h, t) for h, t, _ in parts if (h, t) not in ready]
@@ -176,6 +191,8 @@ def by_sense(c, cfg, query):
 
 
 def search(cfg, query, k=5, mode="both", use_status=True):
+    # вопрос на 100 тысяч букв съел 4 гб и повесил мне ноут
+    query = query[:QUERY]
     c = connect(cfg)
     lists = []
     if mode != "sense":

@@ -134,3 +134,42 @@ def test_wrong_folder_does_not_wipe_index(cfg):
     with pytest.raises(FileNotFoundError):
         mem.index(cfg)
     assert mem.search(cfg, "пирог")
+
+
+def test_line_without_dots_is_cut_too():
+    parts = mem.split("слово" * 10_000, "x")
+    assert max(len(t) for _, t, _ in parts) <= mem.CHUNK
+    assert "".join(t for _, t, _ in parts) == "слово" * 10_000
+
+
+def test_huge_query_is_cut_before_model(cfg, monkeypatch):
+    write(cfg, "a.md", "пирог")
+    mem.index(cfg)
+    sent = []
+    fake = mem.embed
+    monkeypatch.setattr(mem, "embed", lambda cfg, texts: sent.extend(texts) or fake(cfg, texts))
+    mem.search(cfg, "x" * 100_000)
+    assert max(map(len, sent)) == mem.QUERY
+
+
+def test_comment_in_code_is_not_header():
+    parts = mem.split("# Бэкап\n```bash\n# остановить базу\ndocker stop db\n```\n", "x")
+    assert [h for h, *_ in parts] == ["Бэкап"]
+
+
+def test_header_without_text_is_kept():
+    parts = mem.split("# Решения\n## Переезжаем на Postgres\n## Меняем кассу\n", "x")
+    assert [t for _, t, _ in parts] == ["Переезжаем на Postgres", "Меняем кассу"]
+
+
+def test_status_covers_whole_long_section():
+    parts = mem.split("# Касса\nстатус: заменено\n" + "старые правила\n" * 300, "x")
+    assert len(parts) > 1 and all(old for *_, old in parts)
+
+
+def test_bom_folder_and_broken_link(cfg):
+    (cfg["notes"] / "a.md").write_bytes("\ufeff---\nstatus: replaced\n---\n# Касса\nстарая".encode())
+    (cfg["notes"] / "dir.md").mkdir()
+    (cfg["notes"] / "link.md").symlink_to("nowhere")
+    assert mem.index(cfg)[0] == 1
+    assert mem.search(cfg, "касса")[0]["old"]
