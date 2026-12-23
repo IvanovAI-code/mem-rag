@@ -1,0 +1,20 @@
+# настройки замера. отдельно, чтоб он не поехал, когда поменяешь свои
+db = "../data/demo.db"
+model = "bge-m3"
+words_weight = 0.4
+
+[[source]]
+name = "решения"
+path = "notes"
+glob = "decisions/*.md"
+
+[[source]]
+name = "заметки"
+path = "notes"
+glob = "guides/*.md"
+
+[[source]]
+name = "чаты"
+path = "notes"
+glob = "chats/*.md"
+lower = 2

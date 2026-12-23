@@ -8,19 +8,15 @@ sys.path.insert(0, str(HERE.parent))
 import mem
 
 MODES = [
-    ("только слова", {"mode": "words"}),
-    ("только смысл", {"mode": "sense"}),
+    ("слова + статус", {"mode": "words"}),
+    ("смысл + статус", {"mode": "sense"}),
     ("вместе, без статуса", {"use_status": False}),
     ("вместе + статус", {}),
 ]
 
 
 def main():
-    # своя база, чтоб замер не зависел от ваших настроек
-    cfg = mem.load_config(HERE.parent / "mem.toml")
-    cfg["db"] = HERE.parent / "data" / "demo.db"
-    for s in cfg["source"]:
-        s["path"] = HERE / "notes"
+    cfg = mem.load_config(HERE / "mem.toml")
     mem.index(cfg)
     groups = json.loads((HERE / "questions.json").read_text(encoding="utf-8"))
     print("| режим | " + " | ".join(f"{g}: первым | {g}: в топ-3" for g in groups) + " |")

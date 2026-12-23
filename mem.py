@@ -98,6 +98,9 @@ def split(text, name):
 def find_files(cfg):
     found = {}
     for s in cfg["source"]:
+        if not s["path"].is_dir():
+            # иначе опечатка в конфиге молча снесет весь источник из базы
+            raise FileNotFoundError(f"нет папки {s['path']}, проверь mem.toml")
         for p in s["path"].glob(s.get("glob", "**/*.md")):
             # файл достается первому подошедшему источнику
             found.setdefault(str(p.resolve()), (p, s["name"]))
@@ -199,14 +202,14 @@ def search(cfg, query, k=5, mode="both", use_status=True):
         path, head, text, old, source = c.execute(
             "select c.path, head, text, old, source from chunks c join files f on f.path = c.path where id = ?",
             (i,)).fetchone()
-        place += lower.get(source, 0) + (OUTDATED if old and use_status else 0)
-        found.append({"path": path, "source": source, "head": head, "text": text, "old": bool(old), "place": place})
+        down = lower.get(source, 0) + (OUTDATED if old and use_status else 0)
+        found.append({"path": path, "source": source, "head": head, "text": text, "old": bool(old), "place": (place + down, down)})
     return sorted(found, key=lambda r: r["place"])[:k]
 
 
 def show(r):
     mark = " ⚠ заменено" if r["old"] else ""
-    return f"[{r['source']}]{mark} {Path(r['path']).name} :: {r['head']}\n{r['text'][:700]}\n"
+    return f"[{r['source']}]{mark} {r['path']} :: {r['head']}\n{r['text']}\n"
 
 
 def main():
@@ -217,7 +220,10 @@ def main():
     a = a.parse_args()
     cfg = load_config()
     if a.query == "index":
-        changed, gone, total = index(cfg)
+        try:
+            changed, gone, total = index(cfg)
+        except OSError as e:
+            sys.exit(f"не вышло: {e}")
         print(f"обновил файлов: {changed}, убрал: {gone}, всего кусков: {total}")
         return
     try:

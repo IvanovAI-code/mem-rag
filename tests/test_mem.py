@@ -113,3 +113,24 @@ def test_chats_do_not_push_out_decisions(cfg):
     found = mem.search(cfg, "касса", k=100, mode="words")
     assert len(found) == mem.PER_SOURCE + 1
     assert "решения" in [r["source"] for r in found]
+
+
+def test_lower_moves_exactly_that_many_places(cfg):
+    (cfg["notes"] / "chats").mkdir()
+    cfg["source"] = [{"name": "чаты", "path": cfg["notes"] / "chats", "lower": 2},
+                     {"name": "решения", "path": cfg["notes"]}]
+    write(cfg, "chats/best.md", "касса касса касса касса")
+    for i in range(1, 5):
+        write(cfg, f"{i}.md", "касса " + "пирог " * i)
+    mem.index(cfg)
+    found = mem.search(cfg, "касса", mode="words")
+    assert [r["source"] for r in found].index("чаты") == 2
+
+
+def test_wrong_folder_does_not_wipe_index(cfg):
+    write(cfg, "a.md", "пирог")
+    mem.index(cfg)
+    cfg["source"][0]["path"] = cfg["notes"] / "нет такой"
+    with pytest.raises(FileNotFoundError):
+        mem.index(cfg)
+    assert mem.search(cfg, "пирог")

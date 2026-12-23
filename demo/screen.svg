@@ -3,10 +3,10 @@
 <circle cx="24" cy="22" r="6" fill="#3b4452"/><circle cx="44" cy="22" r="6" fill="#3b4452"/><circle cx="64" cy="22" r="6" fill="#3b4452"/>
 <g fill="#d7dde6">
 <text x="24" y="66"><tspan fill="#56b4e9">$</tspan> python mem.py "во сколько мы открываемся" -k 2</text>
-<text x="24" y="106"><tspan fill="#e69f00">[решения]</tspan> <tspan font-weight="bold">hours.md</tspan> :: График работы</text>
+<text x="24" y="106"><tspan fill="#e69f00">[решения]</tspan> <tspan font-weight="bold">…/decisions/hours.md</tspan> :: График работы</text>
 <text x="24" y="130">15.05.2026. Теперь с 7:30 до 20:00. Утром очередь из офиса</text>
 <text x="24" y="154">напротив, а после восьми вечера почти пусто.</text>
-<text x="24" y="194"><tspan fill="#e69f00">[решения]</tspan> <tspan font-weight="bold">laptops.md</tspan> :: Гости с ноутбуками</text>
+<text x="24" y="194"><tspan fill="#e69f00">[решения]</tspan> <tspan font-weight="bold">…/decisions/laptops.md</tspan> :: Гости с ноутбуками</text>
 <text x="24" y="218">08.06.2026. В обед с 12 до 14 просим не занимать большие</text>
 <text x="24" y="242">столы под работу. В остальное время сидите хоть весь день.</text>
 </g>
