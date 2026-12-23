@@ -19,6 +19,7 @@
 Нужны Python 3.11+ и [Ollama](https://ollama.com).
 
 ```bash
+git clone https://github.com/IvanovAI-code/mem-rag && cd mem-rag
 ollama pull bge-m3
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
